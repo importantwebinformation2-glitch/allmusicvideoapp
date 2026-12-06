@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Music Artist Explorer</title>
+<style>
+  :root { font-family: Inter, system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0a0a0a; color: #fff; }
+  header { padding: 24px; border-bottom: 1px solid #262626; }
+  h1 { margin: 0 0 4px; font-size: 24px; }
+  .sub { color: #a3a3a3; font-size: 14px; margin: 0; }
+  #search { width: 100%; padding: 12px 14px; border-radius: 12px; background: #171717; border: 1px solid #262626; color: #fff; font-size: 15px; margin-top: 16px; }
+  .letters { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 16px; }
+  .letters a { width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; border-radius: 6px; font-size: 12px; font-weight: 700; text-decoration: none; background: #171717; color: #525252; }
+  .letters a.has { background: #dc2626; color: #fff; }
+  main { padding: 24px; max-width: 1000px; margin: 0 auto; }
+  h2 { color: #ef4444; font-size: 20px; margin: 0 0 8px; }
+  section { margin-bottom: 24px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+  a.card { display: block; padding: 10px 12px; border-radius: 10px; background: #171717; border: 1px solid #262626; color: #fff; font-size: 14px; text-decoration: none; }
+  a.card:hover { background: #262626; }
+  a.card .arrow { color: #737373; float: right; }
+  .genre { font-size: 11px; color: #737373; display: block; margin-top: 2px; }
+  footer { font-size: 12px; color: #737373; padding-top: 16px; border-top: 1px solid #262626; margin-top: 16px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+// name | verified channel handle | genre (handle empty => YouTube search)
+const ARTISTS = [
+// Pop / Global
+"ABBA|@AbbaVoyage|Pop","Adele|@Adele|Pop","Alicia Keys|@aliciakeys|R&B","Alan Walker|@AlanWalker|EDM","Ariana Grande|@ArianaGrande|Pop","Avril Lavigne|@AvrilLavigne|Pop","Bad Bunny|@BadBunny|Latin","Beyoncé|@Beyonce|Pop/R&B","Billie Eilish|@BillieEilish|Pop","Bruno Mars|@BrunoMars|Pop/Funk","BTS|@BANGTANTV|K-Pop","Camila Cabello|@CamilaCabello|Pop","Cardi B|@CardiB|Hip-Hop","Coldplay|@Coldplay|Rock/Pop","Doja Cat|@DojaCat|Pop/Rap","Dua Lipa|@DuaLipa|Pop","Ed Sheeran|@EdSheeran|Pop","Eminem|@Eminem|Hip-Hop","Enrique Iglesias|@enriqueiglesias|Latin Pop","Harry Styles|@HarryStyles|Pop","Imagine Dragons|@ImagineDragons|Rock","J Balvin|@jbalvin|Latin","Jack Harlow|@JackHarlow|Hip-Hop","Justin Bieber|@JustinBieber|Pop","Kanye West|@kanyewest|Hip-Hop","Karol G|@KarolG|Latin","Katy Perry|@KatyPerry|Pop","Kendrick Lamar|@KendrickLamar|Hip-Hop","Kesha|@Kesha|Pop","Khalid|@Khalid|R&B","Lady Gaga|@LadyGaga|Pop","Lana Del Rey|@LanaDelRey|Alt Pop","Lil Baby|@LilBaby|Hip-Hop","Lizzo|@Lizzo|Pop/R&B","Madonna|@Madonna|Pop","Marshmello|@Marshmello|EDM","Maroon 5|@Maroon5|Pop","Megan Thee Stallion|@MeganTheeStallion|Hip-Hop","Michael Jackson|@michaeljackson|Pop","Miley Cyrus|@MileyCyrus|Pop","Olivia Rodrigo|@OliviaRodrigo|Pop","One Direction|@OneDirection|Pop","Pink|@Pink|Pop","Rihanna|@Rihanna|Pop/R&B","Sam Smith|@samsmith|Pop","Selena Gomez|@SelenaGomez|Pop","Shakira|@Shakira|Latin Pop","Shawn Mendes|@ShawnMendes|Pop","Sia|@Sia|Pop","SZA|@SZA|R&B","Taylor Swift|@TaylorSwift|Pop","The Weeknd|@TheWeeknd|R&B/Pop","Whitney Houston|@WhitneyHouston|Pop/R&B","Zayn|@zayn|Pop",
+// Rock / Classic
+"Aerosmith|@Aerosmith|Rock","Bob Dylan|@bobdylan|Folk Rock","Bob Marley|@BobMarley|Reggae","Daft Punk|@DaftPunk|Electronic","Dolly Parton|@DollyParton|Country","Eric Clapton|@ericclapton|Rock/Blues","Fleetwood Mac|@fleetwoodmac|Rock","Foo Fighters|@foofighters|Rock","Frank Sinatra|@franksinatra|Jazz/Pop","Garth Brooks|@garthbrooks|Country","Guns N' Roses|@gunsnroses|Rock","Jimi Hendrix|@jimihendrix|Rock","Linkin Park|@linkinpark|Rock","Metallica|@Metallica|Metal","Nirvana|@nirvana|Grunge","Pink Floyd|@PinkFloyd|Rock","Queen|@QueenOfficial|Rock","R.E.M.|@REM|Rock","Red Hot Chili Peppers|@RedHotChiliPeppers|Rock","Rolling Stones|@rollingstones|Rock","The Beatles|@thebeatles|Rock","Tupac Shakur|@TupacShakur|Hip-Hop","U2|@U2|Rock",
+// India / Bollywood / South
+"A. R. Rahman|@arrahman|Film Music","Arijit Singh|@ArijitSingh|Bollywood","Armaan Malik|@ArmaanMalikOfficial|Pop/Bollywood","Atif Aslam|@AtifAslam|Pakistani Pop","Darshan Raval|@DarshanRavalDZ|Pop/Bollywood","Diljit Dosanjh|@DiljitDosanjh|Punjabi","Divine|@DIVINE|Hip-Hop","Guru Randhawa|@GuruRandhawaOfficial|Punjabi","Honey Singh|@HoneySingh|Punjabi/Bollywood","Jasleen Royal|@jasleenroyal|Indie","Jubin Nautiyal|@JubinNautiyal|Bollywood","K. S. Chithra|@K S Chithra|Playback","Kavita Krishnamurthy|@KavitaKrishnamurthy|Playback","King|@King|Hip-Hop","Lata Mangeshkar|@LataMangeshkar|Playback","Neha Kakkar|@NehaKakkarOfficial|Bollywood","Pritam|@PritamOfficial|Film Music","Rahul Vaidya|@RahulVaidya|Pop","Sachet Tandon|@SachetTandonOfficial|Bollywood","Shreya Ghoshal|@ShreyaGhoshal|Bollywood","Sonu Nigam|@SonuNigamMusic|Bollywood","Sunidhi Chauhan|@SunidhiChauhan|Playback","Tony Kakkar|@TonyKakkarOfficial|Pop","Yuvan Shankar Raja|@YuvanShankarRajaLive|Tamil Film",
+// K-Pop / J-Pop / Asia
+"BLACKPINK|@BLACKPINK|K-Pop","EXO|@EXO|K-Pop","ITZY|@ITZY|K-Pop","SEVENTEEN|@PLEDIS17|K-Pop","Stray Kids|@StrayKids|K-Pop","TWICE|@TWICE|K-Pop",
+// Africa / Middle East
+"Amr Diab|@AmrDiabOfficial|Arabic Pop","Burna Boy|@BurnaBoy|Afrobeats","Davido|@Davido|Afrobeats","Wizkid|@Wizkid|Afrobeats",
+// Latin
+"Bad Bunny|@BadBunny|Reggaeton","J Balvin|@jbalvin|Reggaeton","KAROL G|@KarolG|Reggaeton","Maluma|@Maluma|Reggaeton","Ozuna|@Ozuna|Reggaeton","Peso Pluma|@PesoPluma|Corridos","Pitbull|@Pitbull|Latin Pop"
+];
+// de-duplicate by name
+const seen = new Set();
+const LIST = ARTISTS.map(row => {
+  const [name, handle, genre] = row.split("|");
+  return { name, handle: handle || "", genre: genre || "" };
+}).filter(a => { const k = a.name.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; })
+ .sort((a, b) => a.name.localeCompare(b.name));
+
+const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+let query = "";
+const app = document.getElementById("app");
+
+function linkFor(a) {
+  return a.handle
+    ? "https://www.youtube.com/" + a.handle + "/videos"
+    : "https://www.youtube.com/results?search_query=" + encodeURIComponent(a.name + " official music videos");
+}
+
+function render() {
+  const filtered = LIST.filter(a => a.name.toLowerCase().includes(query.toLowerCase()));
+  const grouped = {};
+  for (const a of filtered) {
+    const L = a.name[0].toUpperCase();
+    (grouped[L] = grouped[L] || []).push(a);
+  }
+  let html = `
+  <header>
+    <h1>🎵 Music Artist Explorer</h1>
+    <p class="sub">Worldwide artists A–Z. Tap a name to open their official music video collection on YouTube. No API key needed.</p>
+    <input id="search" placeholder="Search artists…" value="${query.replace(/"/g, "&quot;")}" />
+    <div class="letters">
+      ${LETTERS.map(L => `<a href="#letter-${L}" class="${grouped[L] ? "has" : ""}">${L}</a>`).join("")}
+    </div>
+  </header>
+  <main>`;
+  for (const L of LETTERS) {
+    if (!grouped[L]) continue;
+    html += `<section id="letter-${L}"><h2>${L}</h2><div class="grid">` +
+      grouped[L].map(a => `<a class="card" target="_blank" rel="noreferrer" href="${linkFor(a)}">${a.name}<span class="arrow">↗</span><span class="genre">${a.genre}</span></a>`).join("") +
+      `</div></section>`;
+  }
+  if (!filtered.length) html += `<p style="color:#737373">No artists match "${query}".</p>`;
+  html += `<footer>Covers major worldwide artists from pop, rock, Bollywood, K-pop, Latin, Afrobeats and more. It cannot list literally every artist on YouTube (100M+ tracks, changing daily). Names without a verified channel open YouTube search instead. Easy to extend: add rows to the ARTISTS array as "Name|@Handle|Genre".</footer></main>`;
+  app.innerHTML = html;
+  document.getElementById("search").addEventListener("input", e => { query = e.target.value; render(); });
+}
+
+render();
+</script>
+</body>
+</html>

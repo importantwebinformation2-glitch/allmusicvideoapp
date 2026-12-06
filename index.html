@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Music Artist Explorer</title>
+<style>
+  :root { font-family: Inter, system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0a0a0a; color: #fff; }
+  header { padding: 24px; border-bottom: 1px solid #262626; }
+  h1 { margin: 0 0 4px; font-size: 24px; }
+  .sub { color: #a3a3a3; font-size: 14px; margin: 0; }
+  #search { flex: 1; padding: 10px 14px; border-radius: 12px; background: #171717; border: 1px solid #262626; color: #fff; font-size: 15px; }
+  .row { display: flex; gap: 12px; margin-top: 16px; }
+  .letters { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 16px; }
+  .letters a { width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; border-radius: 6px; font-size: 12px; font-weight: 700; text-decoration: none; background: #171717; color: #525252; }
+  .letters a.has { background: #dc2626; color: #fff; }
+  main { padding: 24px; max-width: 900px; margin: 0 auto; }
+  h2 { color: #ef4444; font-size: 20px; margin: 0 0 8px; }
+  section { margin-bottom: 24px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+  .card { text-align: left; padding: 10px 12px; border-radius: 10px; background: #171717; border: 1px solid #262626; color: #fff; font-size: 14px; cursor: pointer; }
+  .card:hover { background: #262626; }
+  .topbar { display: flex; align-items: center; gap: 12px; padding: 16px 24px; border-bottom: 1px solid #262626; position: sticky; top: 0; background: #0a0a0a; z-index: 10; }
+  .back { padding: 6px 12px; border-radius: 8px; background: #262626; color: #fff; border: 0; cursor: pointer; font-size: 14px; }
+  .back:hover { background: #404040; }
+  .videos { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+  .video { text-align: left; border-radius: 12px; overflow: hidden; background: #171717; border: 1px solid #262626; padding: 0; cursor: pointer; color: #fff; }
+  .video:hover { background: #262626; }
+  .video img { width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block; }
+  .video .t { padding: 12px; font-size: 14px; font-weight: 500; }
+  .video .c { padding: 0 12px 12px; font-size: 12px; color: #a3a3a3; }
+  .note { margin: 16px 0; padding: 16px; border-radius: 12px; background: #171717; border: 1px solid #262626; font-size: 14px; }
+  .note a { color: #60a5fa; }
+  .btn-red { display: inline-block; padding: 10px 16px; border-radius: 10px; background: #dc2626; color: #fff; text-decoration: none; font-weight: 500; font-size: 14px; border: 0; cursor: pointer; }
+  .btn-red:hover { background: #ef4444; }
+  #player { width: 100%; aspect-ratio: 16/9; border: 0; }
+  footer { font-size: 12px; color: #737373; padding-top: 16px; border-top: 1px solid #262626; margin-top: 16px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const ARTISTS = ["50 Cent","A. R. Rahman","ABBA","Adele","Aerosmith","Alan Walker","Alicia Keys","Arijit Singh","Armaan Malik","Ariana Grande","Avril Lavigne","Bad Bunny","Beyoncé","Billie Eilish","Bob Dylan","Bob Marley","Bruno Mars","BTS","Camila Cabello","Cardi B","Carrie Underwood","Coldplay","Daft Punk","Diljit Dosanjh","Dolly Parton","Doja Cat","Drake","Dua Lipa","Ed Sheeran","Eminem","Enrique Iglesias","Eric Clapton","Fleetwood Mac","Foo Fighters","Frank Sinatra","Garth Brooks","Gunna","Harry Styles","Imagine Dragons","J Balvin","Jack Harlow","Jimi Hendrix","Justin Bieber","Kanye West","Karol G","Katy Perry","Kendrick Lamar","Kesha","Khalid","Lady Gaga","Lana Del Rey","Lata Mangeshkar","Lil Baby","Linkin Park","Lizzo","Madonna","Marshmello","Maroon 5","Megan Thee Stallion","Metallica","Michael Jackson","Miley Cyrus","Neha Kakkar","Olivia Rodrigo","One Direction","Pink Floyd","Pitbull","Pritam","Queen","R.E.M.","Red Hot Chili Peppers","Rihanna","Rolling Stones","Sachet Tandon","Sam Smith","Selena Gomez","Shakira","Shawn Mendes","Shreya Ghoshal","Sia","Sonu Nigam","SZA","Taylor Swift","The Beatles","The Weeknd","Tony Kakkar","Travis Scott","Tupac Shakur","U2","Usher","Whitney Houston","Yuvan Shankar Raja","Zayn"];
+const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+let apiKey = localStorage.getItem("ytApiKey") || "";
+let query = "";
+let artist = null;
+let playing = null;
+const app = document.getElementById("app");
+
+function renderIndex() {
+  const filtered = ARTISTS.filter(a => a.toLowerCase().includes(query.toLowerCase()));
+  const grouped = {};
+  for (const a of filtered) {
+    const L = a[0].toUpperCase();
+    (grouped[L] = grouped[L] || []).push(a);
+  }
+  let html = `
+  <header>
+    <h1>🎵 Music Artist Explorer</h1>
+    <p class="sub">Worldwide artists A–Z. Tap a name to see their music videos and play them on YouTube.</p>
+    <div class="row">
+      <input id="search" placeholder="Search artists…" value="${query.replace(/"/g, "&quot;")}" />
+      <button class="back" id="keyBtn">⚙︎ API key</button>
+    </div>
+    ${apiKey ? '<p class="sub" style="margin-top:8px">✅ API key saved. Videos load in-app.</p>' : '<p class="sub" style="margin-top:8px">No API key set: artists open on YouTube directly. Click ⚙︎ API key to enable in-app listings.</p>'}
+    <div class="letters">
+      ${LETTERS.map(L => `<a href="#letter-${L}" class="${grouped[L] ? "has" : ""}">${L}</a>`).join("")}
+    </div>
+  </header>
+  <main>`;
+  for (const L of LETTERS) {
+    if (!grouped[L]) continue;
+    html += `<section id="letter-${L}"><h2>${L}</h2><div class="grid">` +
+      grouped[L].map(a => `<button class="card" data-artist="${a.replace(/"/g, "&quot;")}">${a}</button>`).join("") +
+      `</div></section>`;
+  }
+  if (!filtered.length) html += `<p style="color:#737373">No artists match "${query}".</p>`;
+  html += `<footer>This starter index covers major worldwide artists. It cannot include literally every artist on YouTube (100M+ tracks, changing daily). With a free YouTube Data API v3 key, any artist's full video catalog loads in-app.</footer></main>`;
+  app.innerHTML = html;
+  document.getElementById("search").addEventListener("input", e => { query = e.target.value; renderIndex(); });
+  document.getElementById("keyBtn").onclick = promptKey;
+  app.querySelectorAll("[data-artist]").forEach(b => b.onclick = () => openArtist(b.dataset.artist));
+}
+
+function promptKey() {
+  const k = prompt("Paste your free YouTube Data API v3 key (Google Cloud Console → enable YouTube Data API v3 → Credentials):", apiKey);
+  if (k !== null) {
+    apiKey = k.trim();
+    localStorage.setItem("ytApiKey", apiKey);
+    renderIndex();
+  }
+}
+
+async function openArtist(name) {
+  artist = name;
+  if (!apiKey) {
+    window.open("https://www.youtube.com/results?search_query=" + encodeURIComponent(name + " official music videos"), "_blank");
+    return;
+  }
+  app.innerHTML = `<div class="topbar"><button class="back" id="backBtn">← All artists</button><h1 style="font-size:18px;margin:0">${name} · Music Videos</h1></div><main><p style="color:#a3a3a3">Loading videos…</p></main>`;
+  document.getElementById("backBtn").onclick = () => { artist = null; renderIndex(); };
+  try {
+    const q = encodeURIComponent(name + " official music video");
+    const res = await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&q=${q}&type=video&maxResults=25&key=${apiKey}`);
+    const data = await res.json();
+    if (data.error) throw new Error(data.error.message || "API error");
+    const vids = data.items || [];
+    let html = `<div class="topbar"><button class="back" id="backBtn">← All artists</button><h1 style="font-size:18px;margin:0">${name} · Music Videos</h1></div><main><div class="videos">` +
+      vids.map(v => `<button class="video" data-vid='${v.id.videoId}' data-title="${v.snippet.title.replace(/"/g, "&quot;")}" data-chan="${v.snippet.channelTitle.replace(/"/g, "&quot;")}" data-img="${v.snippet.thumbnails.medium.url}">
+        <img src="${v.snippet.thumbnails.medium.url}" alt="" />
+        <div class="t">${v.snippet.title.replace(/</g, "&lt;")}</div>
+        <div class="c">${v.snippet.channelTitle.replace(/</g, "&lt;")}</div>
+      </button>`).join("") +
+      `</div></main>`;
+    app.innerHTML = html;
+    document.getElementById("backBtn").onclick = () => { artist = null; renderIndex(); };
+    app.querySelectorAll("[data-vid]").forEach(b => b.onclick = () => playVideo(b.dataset));
+  } catch (e) {
+    app.innerHTML = `<div class="topbar"><button class="back" id="backBtn">← All artists</button><h1 style="font-size:18px;margin:0">${name}</h1></div>
+    <main><div class="note" style="border-color:#7f1d1d">Error loading videos: ${e.message}. <br/><br/><a class="btn-red" target="_blank" rel="noreferrer" href="https://www.youtube.com/results?search_query=${encodeURIComponent(name + " official music videos")}">Open ${name} on YouTube ↗</a></div></main>`;
+    document.getElementById("backBtn").onclick = () => { artist = null; renderIndex(); };
+  }
+}
+
+function playVideo(v) {
+  app.innerHTML = `<div class="topbar"><button class="back" id="backBtn">← Back to videos</button><span style="font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${v.title}</span></div>
+  <iframe id="player" src="https://www.youtube.com/embed/${v.vid}?autoplay=1" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
+  document.getElementById("backBtn").onclick = () => openArtist(artist);
+}
+
+renderIndex();
+</script>
+</body>
+</html>
